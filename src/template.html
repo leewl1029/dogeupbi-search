@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>도급비 증감사유 검색</title>
+<style>
+:root{
+  --bg:#f4f6f9; --panel:#ffffff; --line:#e3e7ee; --line2:#eef1f5;
+  --text:#1b2330; --sub:#5b6676; --muted:#8a94a3;
+  --accent:#1f4e8c; --accent-weak:#e8eff9; --up:#c62f2f; --down:#1f5fbf;
+  --row-alt:#fafbfd; --hl:#fff1a8; --shadow:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.06);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#11151b; --panel:#181d25; --line:#2a313c; --line2:#222833;
+    --text:#e6e9ee; --sub:#a6afbd; --muted:#7b8594;
+    --accent:#6f9be0; --accent-weak:#1d2a3d; --up:#ef6b6b; --down:#6fa2ef;
+    --row-alt:#1b212a; --hl:#5a4b10; --shadow:none;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:"Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",system-ui,sans-serif;font-size:14px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:22px;margin:0;letter-spacing:-.3px}
+.sub{color:var(--sub);margin-top:4px;font-size:13px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--sub);background:var(--panel);
+  border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+.badge i{width:7px;height:7px;border-radius:50%;background:#2e9e5b;display:inline-block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+/* 업로드 */
+#drop{padding:56px 24px;text-align:center;border:2px dashed var(--line);cursor:pointer;transition:.15s}
+#drop.over,#drop:hover{border-color:var(--accent);background:var(--accent-weak)}
+#drop .big{font-size:17px;font-weight:600;margin:10px 0 4px}
+#drop .icon{width:44px;height:44px;margin:0 auto;border-radius:10px;background:var(--accent-weak);color:var(--accent);
+  display:flex;align-items:center;justify-content:center;font-size:22px}
+.err{color:var(--up);margin-top:10px;font-size:13px}
+/* 파일 정보 */
+#info{display:none;padding:12px 16px;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+#info .meta{display:flex;gap:18px;flex-wrap:wrap;color:var(--sub);font-size:13px}
+#info .meta b{color:var(--text);font-weight:600}
+/* 필터 */
+#app{display:none}
+.filters{padding:18px 18px 14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1.2fr 1.2fr 1fr 1fr 1.4fr;gap:12px}
+@media (max-width:900px){.grid{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.grid{grid-template-columns:1fr}}
+label.f{display:block;font-size:12px;color:var(--sub);font-weight:600;margin-bottom:5px}
+select,input[type=text]{width:100%;height:38px;border:1px solid var(--line);border-radius:8px;background:var(--panel);
+  color:var(--text);padding:0 10px;font:inherit}
+select:focus,input:focus{outline:2px solid var(--accent-weak);border-color:var(--accent)}
+.quick{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--line2)}
+.quick .lbl{font-size:12px;color:var(--sub);font-weight:600;margin-right:2px}
+.yr{display:inline-flex;align-items:center;gap:4px}
+.yr span{font-size:12px;color:var(--muted);margin-right:2px}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:6px;height:28px;padding:0 9px;
+  font:inherit;font-size:12px;cursor:pointer}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:8px;height:32px;padding:0 12px;font:inherit;font-size:13px;cursor:pointer}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.opts{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-left:auto}
+.opts label{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--sub);cursor:pointer}
+/* 결과 */
+.summary{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--line)}
+.summary .q{font-weight:600}
+.summary .n{color:var(--sub);font-size:13px}
+.summary .n b{color:var(--accent)}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{position:sticky;top:0;background:var(--panel);text-align:left;font-size:12px;color:var(--sub);font-weight:600;
+  padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid var(--line2);vertical-align:top}
+tr.grp-start td{border-top:1px solid var(--line)}
+tbody tr:nth-child(even){background:var(--row-alt)}
+td.v{font-weight:600;white-space:nowrap}
+td.v.rep{color:transparent}
+td.m{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--sub)}
+td.w{white-space:nowrap}
+td.r .none{color:var(--muted)}
+.up{color:var(--up);font-weight:600} .down{color:var(--down);font-weight:600}
+mark{background:var(--hl);color:inherit;border-radius:2px;padding:0 1px}
+.empty{padding:48px 20px;text-align:center;color:var(--muted)}
+.col-v{width:16%} .col-m{width:10%} .col-w{width:14%}
+footer{margin-top:18px;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>도급비 실적 증감사유 검색</h1>
+      <div class="sub">월별 마감 엑셀을 올리면 업체 · 기간 · 공종별 증감사유를 한눈에 조회합니다.</div>
+    </div>
+    <span class="badge"><i></i>내 PC 브라우저에서만 처리 · 외부 전송 없음</span>
+  </header>
+
+  <div id="upload" class="card">
+    <div id="drop">
+      <div class="icon">⬆</div>
+      <div class="big">엑셀 파일을 여기에 끌어다 놓거나 클릭해서 선택하세요</div>
+      <div class="sub">시트 이름이 <b>24.5월</b>, <b>25.12월</b>처럼 월 단위로 된 파일 (.xlsx / .xls)</div>
+      <div id="err" class="err"></div>
+    </div>
+    <input id="file" type="file" accept=".xlsx,.xlsm,.xls" hidden>
+  </div>
+
+  <div id="info" class="card">
+    <div class="meta">
+      <span>파일 <b id="iFile"></b></span>
+      <span>기간 <b id="iRange"></b></span>
+      <span>시트 <b id="iSheets"></b></span>
+      <span>업체 <b id="iVendors"></b></span>
+      <span>사유 기재 <b id="iReasons"></b></span>
+      <span id="iSaved"></span>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn" id="reload">다른 파일 열기</button>
+      <button class="btn" id="clearBtn">저장 데이터 삭제</button>
+    </div>
+  </div>
+
+  <div id="app">
+    <div class="card filters">
+      <div class="grid">
+        <div><label class="f" for="fVendor">업체명</label><select id="fVendor"></select></div>
+        <div><label class="f" for="fWork">공종명</label><select id="fWork"></select></div>
+        <div><label class="f" for="fFrom">시작 월</label><select id="fFrom"></select></div>
+        <div><label class="f" for="fTo">종료 월</label><select id="fTo"></select></div>
+        <div><label class="f" for="fKey">사유 키워드</label><input id="fKey" type="text" placeholder="예: 대수리, 연휴, 단가"></div>
+      </div>
+      <div class="quick">
+        <span class="lbl">빠른 기간</span>
+        <div id="chips" style="display:contents"></div>
+        <div class="opts">
+          <label><input type="checkbox" id="fOnly" checked> 사유 있는 항목만</label>
+          <label>정렬
+            <select id="fSort" style="height:30px;width:auto">
+              <option value="vwm">업체 → 공종 → 월</option>
+              <option value="mvw">월 → 업체 → 공종</option>
+            </select>
+          </label>
+          <button class="btn" id="resetBtn">초기화</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="summary"><div class="q" id="qText"></div><div class="n" id="nText"></div></div>
+      <div class="tbl-wrap">
+        <table>
+          <colgroup><col class="col-v"><col class="col-m"><col class="col-w"><col></colgroup>
+          <thead><tr><th>업체명</th><th>연도.월</th><th>공종명</th><th>실적 증감사유</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <div id="empty" class="empty" style="display:none">조건에 맞는 결과가 없습니다.</div>
+      </div>
+    </div>
+    <footer>증가 금액은 <span class="up">빨간색</span>, 감소 금액은 <span class="down">파란색</span>으로 표시됩니다. 업체명 병합 셀은 자동으로 채워 읽습니다.</footer>
+  </div>
+</div>
+
+<script src="data:text/javascript;base64,__XLSX_B64__"></script>
+<script>
+/* ===== 파싱: 시트명 = 월, 업체명 병합 해제, 사유 빈칸 허용 ===== */
+//__PARSE_START__
+function parseSheetMonth(name){
+  const m = String(name).match(/(\d{2,4})\s*[.\-\/년_]\s*(\d{1,2})\s*월?/);
+  if(!m) return null;
+  let y = +m[1]; if(y < 100) y += 2000;
+  const mo = +m[2]; if(mo < 1 || mo > 12) return null;
+  return { key: y*100+mo, y, m: mo, label: `${String(y).slice(2)}.${mo}월` };
+}
+function findCols(rows){
+  for(let r=0; r<Math.min(rows.length, 20); r++){
+    const row = rows[r].map(c => String(c).replace(/\s/g,''));
+    const v = row.findIndex(c => c.includes('업체') || c.includes('협력사'));
+    const w = row.findIndex(c => c.includes('공종'));
+    const s = row.findIndex(c => c.includes('사유') || c.includes('증감') || c.includes('특이'));
+    if(v>-1 && w>-1 && s>-1) return { header:r, v, w, s };
+  }
+  return { header:0, v:0, w:1, s:2 };
+}
+function parseWorkbook(XLSX, wb){
+  const records = [], months = [], skipped = [];
+  for(const name of wb.SheetNames){
+    const mon = parseSheetMonth(name);
+    if(!mon){ skipped.push(name); continue; }
+    const ws = wb.Sheets[name];
+    const rows = XLSX.utils.sheet_to_json(ws, { header:1, defval:'', raw:false, blankrows:true });
+    for(const mg of (ws['!merges'] || [])){            // 병합 셀 값 채우기
+      const val = (rows[mg.s.r] || [])[mg.s.c];
+      for(let r=mg.s.r; r<=mg.e.r; r++){
+        if(!rows[r]) rows[r] = [];
+        for(let c=mg.s.c; c<=mg.e.c; c++) rows[r][c] = val;
+      }
+    }
+    const col = findCols(rows);
+    let lastVendor = '';
+    for(let r=col.header+1; r<rows.length; r++){
+      const row = rows[r] || [];
+      let v = String(row[col.v] ?? '').trim();
+      const w = String(row[col.w] ?? '').trim();
+      const s = String(row[col.s] ?? '').trim();
+      if(v) lastVendor = v; else v = lastVendor;      // 병합이 아니어도 위 업체명 이어받기
+      if(!w) continue;
+      if(/합계|소계|총계/.test(v + w)) continue;
+      records.push({ vendor:v, work:w, reason:s, key:mon.key, label:mon.label, sheet:name });
+    }
+    months.push(mon);
+  }
+  months.sort((a,b) => a.key-b.key);
+  return { records, months, skipped };
+}
+//__PARSE_END__
+
+/* ===== 화면 ===== */
+const $ = id => document.getElementById(id);
+let DB = null;
+const collator = new Intl.Collator('ko');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function loadFile(file){
+  $('err').textContent = '';
+  if(!file) return;
+  const fr = new FileReader();
+  fr.onload = e => {
+    try{
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type:'array' });
+      const db = parseWorkbook(XLSX, wb);
+      if(!db.months.length) throw new Error('"24.5월"처럼 월 형식으로 된 시트를 찾지 못했습니다.');
+      DB = db; DB.file = file.name; DB.savedAt = new Date().toISOString();
+      DB.persisted = saveDB(DB);
+      initUI();
+    }catch(err){ $('err').textContent = '파일을 읽을 수 없습니다: ' + err.message; }
+  };
+  fr.readAsArrayBuffer(file);
+}
+
+/* ===== 저장: 브라우저에 보관해서 껐다 켜도 유지 ===== */
+const STORE_KEY = 'dogeupbi-search-v1';
+function saveDB(db){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(db)); return true; }
+  catch(e){ return false; }
+}
+function restoreDB(){
+  try{
+    const s = localStorage.getItem(STORE_KEY);
+    if(!s) return null;
+    const db = JSON.parse(s);
+    return (db && db.records && db.months && db.months.length) ? db : null;
+  }catch(e){ return null; }
+}
+function clearDB(){ try{ localStorage.removeItem(STORE_KEY); }catch(e){} }
+
+function opt(v, t){ return `<option value="${esc(v)}">${esc(t)}</option>`; }
+
+function initUI(){
+  const { records, months } = DB;
+  const vendors = [...new Set(records.map(r => r.vendor))].sort(collator.compare);
+  $('iFile').textContent = DB.file;
+  $('iRange').textContent = `${months[0].label} ~ ${months.at(-1).label}`;
+  $('iSheets').textContent = months.length + '개월' + (DB.skipped.length ? ` (월 아님 ${DB.skipped.length}개 제외)` : '');
+  $('iVendors').textContent = vendors.length + '곳';
+  $('iReasons').textContent = records.filter(r => r.reason).length.toLocaleString() + '건';
+  const d = new Date(DB.savedAt);
+  $('iSaved').innerHTML = DB.persisted
+    ? `<span style="color:#2e9e5b">●</span> 저장됨 <b>${d.toLocaleDateString('ko-KR')} ${d.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}</b>`
+    : `<span style="color:var(--up)">● 이 브라우저에서는 저장되지 않음 (다음에 다시 올려주세요)</span>`;
+
+  $('fVendor').innerHTML = opt('', '전체 업체') + vendors.map(v => opt(v, v)).join('');
+  const mopts = months.map(m => opt(m.key, `${m.y}년 ${m.m}월`)).join('');
+  $('fFrom').innerHTML = mopts; $('fTo').innerHTML = mopts;
+  $('fFrom').value = months[0].key; $('fTo').value = months.at(-1).key;
+  fillWorks();
+  buildChips();
+
+  $('upload').style.display = 'none';
+  $('info').style.display = 'flex';
+  $('app').style.display = 'block';
+  render();
+}
+
+function fillWorks(){
+  const v = $('fVendor').value, cur = $('fWork').value;
+  const works = [...new Set(DB.records.filter(r => !v || r.vendor === v).map(r => r.work))].sort(collator.compare);
+  $('fWork').innerHTML = opt('', '전체 공종') + works.map(w => opt(w, w)).join('');
+  if(works.includes(cur)) $('fWork').value = cur;
+}
+
+function buildChips(){
+  const keys = new Set(DB.months.map(m => m.key));
+  const years = [...new Set(DB.months.map(m => m.y))];
+  const ranges = [];
+  let html = '';
+  const last = DB.months.at(-1).key, idx = DB.months.length;
+  const recent = n => [DB.months[Math.max(0, idx-n)].key, last];
+  ranges.push(['최근 3개월', ...recent(3)], ['최근 6개월', ...recent(6)], ['최근 12개월', ...recent(12)]);
+  html += ranges.map((r,i) => `<button class="chip" data-f="${r[1]}" data-t="${r[2]}">${r[0]}</button>`).join('');
+  for(const y of years){
+    let g = `<span class="yr"><span>${String(y).slice(2)}년</span>`;
+    for(let q=1; q<=4; q++){
+      const ms = [1,2,3].map(i => y*100 + (q-1)*3 + i).filter(k => keys.has(k));
+      if(ms.length) g += `<button class="chip" data-f="${ms[0]}" data-t="${ms.at(-1)}">${q}Q</button>`;
+    }
+    const all = DB.months.filter(m => m.y === y);
+    g += `<button class="chip" data-f="${all[0].key}" data-t="${all.at(-1).key}">연간</button></span>`;
+    html += g;
+  }
+  $('chips').innerHTML = html;
+  $('chips').querySelectorAll('.chip').forEach(b => b.onclick = () => {
+    $('fFrom').value = b.dataset.f; $('fTo').value = b.dataset.t; render();
+  });
+}
+
+function fmtReason(s, key){
+  let h = esc(s);
+  h = h.replace(/([+＋]\s?[\d,.]+\s?(?:백만원|천원|만원|억원|원|명|%)?)/g, '<span class="up">$1</span>')
+       .replace(/((?:^|\s|\()[-−–]\s?[\d,.]+\s?(?:백만원|천원|만원|억원|원|명|%)?)/g, '<span class="down">$1</span>');
+  if(key){
+    const k = esc(key).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    h = h.replace(new RegExp(`(${k})(?![^<]*>)`, 'gi'), '<mark>$1</mark>');
+  }
+  return h;
+}
+
+function render(){
+  let f = +$('fFrom').value, t = +$('fTo').value;
+  if(f > t){ [f, t] = [t, f]; }
+  const v = $('fVendor').value, w = $('fWork').value, key = $('fKey').value.trim(), only = $('fOnly').checked;
+  const keyL = key.toLowerCase();
+  let rows = DB.records.filter(r =>
+    r.key >= f && r.key <= t && (!v || r.vendor === v) && (!w || r.work === w) &&
+    (!only || r.reason) && (!key || r.reason.toLowerCase().includes(keyL)));
+  const vwm = $('fSort').value === 'vwm';
+  rows.sort((a,b) => vwm
+    ? collator.compare(a.vendor,b.vendor) || collator.compare(a.work,b.work) || a.key-b.key
+    : a.key-b.key || collator.compare(a.vendor,b.vendor) || collator.compare(a.work,b.work));
+
+  document.querySelectorAll('#chips .chip').forEach(b => b.classList.toggle('on', +b.dataset.f === f && +b.dataset.t === t));
+  const lab = k => DB.months.find(m => m.key === k).label;
+  $('qText').textContent = `${v || '전체 업체'} · ${lab(f)} ~ ${lab(t)} · ${w || '전체 공종'}${key ? ` · "${key}"` : ''}`;
+  $('nText').innerHTML = `조회 결과 <b>${rows.length.toLocaleString()}</b>건`;
+
+  let prev = '', html = '';
+  for(const r of rows){
+    const g = vwm ? r.vendor : r.key + '';
+    const start = g !== prev; prev = g;
+    html += `<tr class="${start ? 'grp-start' : ''}">
+      <td class="v ${vwm && !start ? 'rep' : ''}">${esc(r.vendor)}</td>
+      <td class="m">${esc(r.label)}</td>
+      <td class="w">${esc(r.work)}</td>
+      <td class="r">${r.reason ? fmtReason(r.reason, key) : '<span class="none">특이사항 없음</span>'}</td></tr>`;
+  }
+  $('tbody').innerHTML = html;
+  $('empty').style.display = rows.length ? 'none' : 'block';
+}
+
+/* 이벤트 */
+const drop = $('drop'), fileIn = $('file');
+drop.onclick = () => fileIn.click();
+fileIn.onchange = () => loadFile(fileIn.files[0]);
+['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => loadFile(e.dataTransfer.files[0]));
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => { e.preventDefault(); if(e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); });
+$('reload').onclick = () => { fileIn.value = ''; fileIn.click(); };
+$('clearBtn').onclick = () => {
+  if(!confirm('브라우저에 저장된 증감사유 데이터를 삭제할까요?\n(원본 엑셀 파일은 그대로 남아 있습니다)')) return;
+  clearDB(); DB = null;
+  $('app').style.display = 'none'; $('info').style.display = 'none'; $('upload').style.display = 'block';
+};
+/* 시작 시 저장된 데이터 자동 불러오기 */
+(() => { const saved = restoreDB(); if(saved){ DB = saved; DB.persisted = true; initUI(); } })();
+$('fVendor').onchange = () => { fillWorks(); render(); };
+['fWork','fFrom','fTo','fSort','fOnly'].forEach(id => $(id).onchange = render);
+$('fKey').oninput = render;
+$('resetBtn').onclick = () => {
+  $('fVendor').value = ''; fillWorks(); $('fWork').value = ''; $('fKey').value = '';
+  $('fFrom').value = DB.months[0].key; $('fTo').value = DB.months.at(-1).key;
+  $('fOnly').checked = true; $('fSort').value = 'vwm'; render();
+};
+</script>
+</body>
+</html>
